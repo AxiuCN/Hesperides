@@ -2,6 +2,11 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)：0.x 阶段 minor 承载产物契约变更与重要新能力。
 
+## 0.6.1
+
+- **源监控 runtime 档对齐消费方口径**：此前 `--scope runtime` 是「nanoka 全量 + 玉璃终局」（72 频道），与 Atlas-Plugin 实际抓取的 75 频道不一致——多监控了插件停抓的 `nanoka:gi:tower`/`leyline`，漏掉了三个前瞻源（月亮网深渊/剧诗、强度研究院危战）与两个口径辅助页（玉璃成长曲线、月亮网危战期表），超前层源挂掉只能在周任务发现。现在 runtime 档由导出的 `pickRuntimeChannels()` 定义，与 `runtimeChannelIds()` 完全一致；Atlas 的 `submodule-independence` 套件拿它做对账。
+- 新增 `monitor-scope` 套件（合成频道 + 真实频道表）；`docs/源监控.md` 去掉会漂移的频道数与请求量数字，改为以 `--list-channels` / 运行日志为准。
+
 ## 0.6.0
 
 - **图片回退**：占位图可以按「同 id / 同字段 / 同图标名」从其它页或其它源补上（`src/images/fallback.mjs`）。回退只改写引用（`localPath` 指向 donor 页已下载的文件，不复制），并标记 `status: "fallback"` + `fallbackFrom`；只有占位或本地文件缺失的引用才会被处理，幂等。`--images` 抓完后自动跑一遍。

@@ -20,7 +20,7 @@ node src/cli.mjs --channels alioth:gi:abyss,alioth:gi:theater,alioth:gi:stygian,
 # 抓 Lunaris 角色、武器、圣遗物及其中文详情和图片
 node src/cli.mjs --channels lunaris:gi:character,lunaris:gi:weapon,lunaris:gi:artifact --with-details --images
 
-# 抓 Gensri 原神四频道及详情、图片
+# 抓 Gensri 原神频道及详情、图片
 node src/cli.mjs --channels gensri:gi:character,gensri:gi:weapon,gensri:gi:artifact,gensri:gi:stygian --with-details --images
 
 # 抓全部频道（含 TextMap 大文件，注意体积与耗时）

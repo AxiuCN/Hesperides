@@ -40,9 +40,36 @@ function parseArgs (argv) {
   return args
 }
 
+/** 消费方（Atlas-Plugin）停抓的频道：gi 深渊/危战，插件没有消费路径 */
+export const CONSUMER_SKIP_IDS = new Set(['nanoka:gi:tower', 'nanoka:gi:leyline'])
+
+/** 消费方的前瞻源：月亮网深渊/剧诗、强度研究院危战（超前层内容） */
+export const CONSUMER_PREVIEW_IDS = ['lunaris:gi:tower', 'lunaris:gi:rolecombat', 'gensri:gi:stygian']
+
+/** 消费方的口径辅助页：剧诗成长曲线、月亮网危战期表（5.7~6.4 期名兜底） */
+export const CONSUMER_UTILITY_IDS = ['alioth:gi:grow-curves', 'lunaris:gi:leyline']
+
+/**
+ * 消费方运行期频道（= Atlas-Plugin `model/AtlasUpdater.js` 的 `runtimeChannelIds()`）
+ *
+ * 引擎不替消费者选源，但 `--scope runtime` 监控的就是消费方真正抓的那一批；
+ * 两边口径必须一致——Atlas 的 `submodule-independence` 套件会拿本函数做对账。
+ * @param {object[]} channels
+ * @param {string[]} endgameIds
+ * @returns {object[]}
+ */
+export function pickRuntimeChannels (channels, endgameIds) {
+  return (Array.isArray(channels) ? channels : []).filter((channel) => {
+    if (!channel?.id || CONSUMER_SKIP_IDS.has(channel.id)) return false
+    if (channel.source === 'nanoka') return true
+    if (channel.source === 'alioth' && (endgameIds || []).includes(channel.id)) return true
+    return CONSUMER_PREVIEW_IDS.includes(channel.id) || CONSUMER_UTILITY_IDS.includes(channel.id)
+  })
+}
+
 /**
  * 按范围挑频道
- * runtime = 插件运行期口径（nanoka 全量 + 玉璃终局）；all = 全部频道，跳过 TextMap
+ * runtime = 消费方运行期口径（与 Atlas 的 `runtimeChannelIds()` 一致）；all = 全部频道，跳过 TextMap
  * @param {{scope: string}} args
  * @returns {Promise<object[]>}
  */
@@ -50,8 +77,7 @@ async function selectChannels ({ scope }) {
   const registry = await import(new URL('../src/sources/registry.mjs', import.meta.url).href)
   const { ALL_CHANNELS, ENDGAME_CHANNEL_IDS } = registry
   if (scope === 'all') return ALL_CHANNELS.filter((channel) => channel.kind !== 'text')
-  return ALL_CHANNELS.filter((channel) => channel.source === 'nanoka'
-    || (channel.source === 'alioth' && ENDGAME_CHANNEL_IDS.includes(channel.id)))
+  return pickRuntimeChannels(ALL_CHANNELS, ENDGAME_CHANNEL_IDS)
 }
 
 /** 跑一次 CLI 完整抓取 */
