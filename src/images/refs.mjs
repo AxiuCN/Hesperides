@@ -62,6 +62,30 @@ export const SOURCE_IMAGE_RULES = {
     build: (gameId, value, ctx, add) => {
       if (gameId === 'gi' && value.startsWith('/png/')) add(normalizeGensriImage(gameId, value, ctx))
     }
+  },
+  gachabase: {
+    assetBase: 'https://cdn.gachabase.net',
+    ext: '.png',
+    urlOnly: true,
+    explicitIconOnly: true,
+    collect (record, add) {
+      // 目录和详情会重复列出主图。先保留 icon，供导出选择主图。
+      add('icon', record?.icon)
+      for (const [prefix, assets] of [
+        ['refs.assets', record?.refs?.assets],
+        ['detail.refs.assets', record?.detail?.refs?.assets],
+        ['assets', record?.assets] // 更新日志
+      ]) {
+        for (const [key, asset] of Object.entries(assets || {})) add(`${prefix}.${key}.url`, asset?.url)
+      }
+    },
+    gamePath: (gameId) => ['gi', 'hsr', 'zzz'].includes(gameId) ? gameId : null,
+    build (gameId, value, ctx, add) {
+      const game = this.gamePath(gameId)
+      if (!game) return
+      const prefix = `${this.assetBase}/${game}/assets/`
+      if (value.startsWith(prefix) && /^[0-9a-f]{32}\.png$/.test(value.slice(prefix.length))) add(value)
+    }
   }
   // 新增备用源：在这里加一条 { assetBase, ext, gamePath, build }，候选顺序会自动参与
 }
@@ -83,6 +107,7 @@ const EXT_RANK = { '.webp': 0, '.avif': 1, '.png': 2, '.jpg': 3, '.jpeg': 4, '.g
  * 不必再改这个文件。
  */
 const SOURCE_PREFERENCE = Object.entries(SOURCE_IMAGE_RULES)
+  .filter(([, rule]) => !rule.urlOnly)
   .sort((a, b) => (EXT_RANK[a[1].ext] ?? 99) - (EXT_RANK[b[1].ext] ?? 99))
   .map(([source]) => source)
 
@@ -274,10 +299,11 @@ export function buildImageCandidates (gameId, source, pageKey, rawValue, recordI
   let value = String(rawValue ?? '').trim()
   if (!value) return []
   const ctx = { pageKey, recordId, fieldPath, recordType }
-  value = SOURCE_IMAGE_RULES[source]?.normalize?.(gameId, value, ctx) || value
-  if (/^https?:\/\//i.test(value)) return [value]
+  const rule = SOURCE_IMAGE_RULES[source]
+  value = rule?.normalize?.(gameId, value, ctx) || value
+  if (!rule?.urlOnly && /^https?:\/\//i.test(value)) return [value]
   // 未登记的源：不猜、不静默套用别的源，直接给空候选（调用方据此跳过并记日志）
-  if (!SOURCE_IMAGE_RULES[source]) return []
+  if (!rule) return []
 
   const candidates = []
   const add = (url) => {
@@ -286,7 +312,8 @@ export function buildImageCandidates (gameId, source, pageKey, rawValue, recordI
 
   // 按扩展名偏好依次取各源的候选，**不按记录所属源排序**：
   // 两边都有的资源统一命中 webp，落盘路径一致、天然去重。
-  for (const ruleSource of SOURCE_PREFERENCE) {
+  // 只提供完整 URL 的源独立校验地址，不与资源名规则互相推导。
+  for (const ruleSource of rule.urlOnly ? [source] : SOURCE_PREFERENCE) {
     SOURCE_IMAGE_RULES[ruleSource].build?.(gameId, value, ctx, add)
   }
 
@@ -418,7 +445,7 @@ function buildNanokaCandidates (gameId, pageKey, value, recordId, fieldPath, add
  * @returns {{fieldPath: string, kind: string, originalValue: string, candidates: string[]}[]}
  */
 export function derivedImageRefs (gameId, source, pageKey, recordId, record) {
-  if (!record || typeof record !== 'object') return []
+  if (!record || typeof record !== 'object' || SOURCE_IMAGE_RULES[source]?.urlOnly) return []
   const id = String(recordId)
   const refs = []
   const push = (fieldPath, originalValue) => {
@@ -465,14 +492,23 @@ export function derivedImageRefs (gameId, source, pageKey, recordId, record) {
  */
 export function collectRecordImageRefs ({ gameId, source, pageKey, recordId, record }) {
   const id = String(recordId)
+  const rule = SOURCE_IMAGE_RULES[source]
   const refs = []
   const seen = new Set()
   const push = (fieldPath, kind, originalValue, candidates) => {
     if (!candidates.length) return
-    const key = `${fieldPath}|${originalValue}`
+    const key = rule?.urlOnly ? candidates[0] : `${fieldPath}|${originalValue}`
     if (seen.has(key)) return
     seen.add(key)
     refs.push({ recordId: id, fieldPath, kind, originalValue, candidates })
+  }
+
+  if (rule?.collect) {
+    rule.collect(record, (fieldPath, value) => {
+      if (typeof value !== 'string') return
+      push(fieldPath, 'field', value, buildImageCandidates(gameId, source, pageKey, value, id, fieldPath))
+    })
+    return refs
   }
 
   walkStrings(record, [], (key, value, fieldPath) => {

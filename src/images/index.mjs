@@ -10,6 +10,7 @@
 import { readJson, writeJsonAtomic } from '../core/io.mjs'
 import { imageFailuresFile, imageRefsFile } from '../core/paths.mjs'
 import { SCHEMA_VERSION } from '../schema/index.mjs'
+import { SOURCE_IMAGE_RULES } from './refs.mjs'
 
 /**
  * 读一页的图片引用
@@ -90,6 +91,11 @@ const ICON_RANK = [
 export function pickEntryImage (list) {
   const usable = (list || []).filter((ref) => ref.localPath && !ref.placeholder)
   if (!usable.length) return { imageCount: 0 }
+  // 有些详情资源表包含材料、按键等附图，缺少主图时不能取首个附件。
+  if (SOURCE_IMAGE_RULES[usable[0].source]?.explicitIconOnly) {
+    const icon = usable.find(ref => ref.fieldPath === 'icon')?.localPath
+    return icon ? { imageCount: usable.length, icon } : { imageCount: usable.length }
+  }
   let icon = ''
   for (const pattern of ICON_RANK) {
     const hit = usable.find((ref) => pattern.test(ref.fieldPath))

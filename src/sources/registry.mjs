@@ -15,6 +15,8 @@ import { LUNARIS_CHANNELS, LUNARIS_ENDGAME_CHANNEL_IDS } from './lunaris/channel
 import { harvestLunarisChannels } from './lunaris/harvest.mjs'
 import { GENSRI_CHANNELS, GENSRI_ENDGAME_CHANNEL_IDS } from './gensri/channels.mjs'
 import { harvestGensriChannels } from './gensri/harvest.mjs'
+import { GACHABASE_CHANNELS } from './gachabase/channels.mjs'
+import { harvestGachaBaseChannels } from './gachabase/harvest.mjs'
 import { sourceOf } from '../core/paths.mjs'
 
 /**
@@ -56,6 +58,11 @@ export const SOURCES = [
     channels: GENSRI_CHANNELS,
     harvest: harvestGensriChannels,
     endgame: GENSRI_ENDGAME_CHANNEL_IDS
+  },
+  {
+    source: 'gachabase',
+    channels: GACHABASE_CHANNELS,
+    harvest: harvestGachaBaseChannels
   }
 ]
 
@@ -71,7 +78,7 @@ export const CHANNEL_BY_ID = new Map(ALL_CHANNELS.map((channel) => [channel.id, 
 /** 全部「终局玩法」频道 id（来自各源注册项的可选 `endgame`，本身已是 id 列表） */
 export const ENDGAME_CHANNEL_IDS = SOURCES.flatMap((entry) => entry.endgame || [])
 
-/** 绝区零频道 id（按游戏筛，不绑定某个源——当前只有 nanoka 覆盖绝区零） */
+/** 绝区零频道 id（按游戏筛，不绑定某个源） */
 export const ZZZ_CHANNEL_IDS = ALL_CHANNELS.filter((channel) => channel.game === 'zzz').map((channel) => channel.id)
 
 /**
