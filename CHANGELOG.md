@@ -2,6 +2,11 @@
 
 本项目遵循 [语义化版本](https://semver.org/lang/zh-CN/)：0.x 阶段 minor 承载产物契约变更与重要新能力。
 
+## 未发布
+
+- 新增 GachaBase 原神、星穹铁道和绝区零简中来源，支持目录、可选详情、图片与更新记录。英文或占位目录保留旧数据，详见[源适配](docs/源适配.md#五gachabase)。
+- 沿用 schema v2，消费端运行时范围和原有图片候选顺序保持不变。
+
 ## 0.6.1
 
 - **源监控 runtime 档对齐消费方口径**：此前 `--scope runtime` 是「nanoka 全量 + 玉璃终局」（72 频道），与 Atlas-Plugin 实际抓取的 75 频道不一致——多监控了插件停抓的 `nanoka:gi:tower`/`leyline`，漏掉了三个前瞻源（月亮网深渊/剧诗、强度研究院危战）与两个口径辅助页（玉璃成长曲线、月亮网危战期表），超前层源挂掉只能在周任务发现。现在 runtime 档由导出的 `pickRuntimeChannels()` 定义，与 `runtimeChannelIds()` 完全一致；Atlas 的 `submodule-independence` 套件拿它做对账。

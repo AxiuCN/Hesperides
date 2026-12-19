@@ -27,8 +27,8 @@ async function run(name, task) {
   catch (error) { check(name, false, error.message) }
 }
 
-await run('注册四源、四个原神频道与一个独立终局频道', () => {
-  assert.deepEqual(SOURCES.map(source => source.source), ['nanoka', 'alioth', 'lunaris', 'gensri'])
+await run('原有四源顺序、四个原神频道与一个独立终局频道', () => {
+  assert.deepEqual(SOURCES.slice(0, 4).map(source => source.source), ['nanoka', 'alioth', 'lunaris', 'gensri'])
   assert.deepEqual(GENSRI_CHANNELS.map(channel => channel.id), ['gensri:gi:character', 'gensri:gi:weapon', 'gensri:gi:artifact', 'gensri:gi:stygian'])
   assert.deepEqual(GENSRI_ENDGAME_CHANNEL_IDS, ['gensri:gi:stygian'])
 })

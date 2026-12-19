@@ -6,6 +6,7 @@
 - 数据源二：**玉璃**（[alioth.wiki](https://alioth.wiki)）— 原神 / 星铁**全量页面**
 - 数据源三：**Lunaris**（[lunaris.moe](https://lunaris.moe/)）— 原神14个频道，支持中文详情、期表与图片
 - 数据源四：**强度研究院**（[gensri.wiki](https://www.gensri.wiki/)）— 提供原神角色、武器、圣遗物数据库与幽境危战期表、详情和图片。[数据库](https://db.gensri.wiki/) / [幽境危战](https://www.gensri.wiki/985/)
+- 数据源五为 [GachaBase](https://gachabase.net/)，覆盖原神、星穹铁道、绝区零的简中 beta 页面。详见[频道与简中校验](docs/源适配.md#五gachabase)。
 - 运行环境：Node.js ≥ 20，零第三方依赖
 
 ## 快速开始
@@ -22,6 +23,12 @@ node src/cli.mjs --channels lunaris:gi:character,lunaris:gi:weapon,lunaris:gi:ar
 
 # 抓 Gensri 原神频道及详情、图片
 node src/cli.mjs --channels gensri:gi:character,gensri:gi:weapon,gensri:gi:artifact,gensri:gi:stygian --with-details --images
+
+# 只抓 GachaBase 三款游戏的简中角色目录
+node src/cli.mjs --channels gachabase:gi:character,gachabase:hsr:character,gachabase:zzz:character
+
+# 原神武器目录有时返回英文，开启详情可从简中正文取名，每把武器会额外请求一次
+node src/cli.mjs --channel gachabase:gi:weapon --with-details
 
 # 抓全部频道（含 TextMap 大文件，注意体积与耗时）
 node src/cli.mjs --all
