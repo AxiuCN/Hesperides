@@ -94,6 +94,12 @@ function runScrape ({ channels, dataDir, timeoutMs }) {
   }
 }
 
+/** CLI 的失败明细写在 stderr；转进 job 日志，源监控失败时才能看到原因 */
+function logChildStderr (result) {
+  const stderr = String(result.stderr || '').trim()
+  if (stderr) console.log(`[monitor] CLI stderr：\n${stderr}`)
+}
+
 /** 读台账里的频道结果 */
 function readManifest (dataDir) {
   try {
@@ -111,7 +117,8 @@ function buildRows (channels, manifest) {
     return {
       id: channel.id,
       status: entry ? String(entry.status || '') : 'missing',
-      records: entry ? Number(entry.records || 0) : 0
+      records: entry ? Number(entry.records || 0) : 0,
+      error: entry ? String(entry.error || '') : ''
     }
   })
 }
@@ -144,6 +151,14 @@ function renderMarkdown ({ scope, args, result, rows, verdict, dataDir }) {
     `- 完整重抓（\`--mode full\`，不带详情与图片）`
   ]
   if (verdict.broken.length) lines.push(`- 异常频道：${verdict.broken.map((row) => `\`${row.id}\`(${row.status})`).join('、')}`)
+  const failures = verdict.broken.filter((row) => row.error)
+  if (failures.length) {
+    lines.push('', '失败详情：')
+    for (const row of failures.slice(0, 20)) {
+      lines.push(`- \`${row.id}\`：${String(row.error).replace(/\s+/g, ' ').slice(0, 500)}`)
+    }
+    if (failures.length > 20) lines.push(`- …其余 ${failures.length - 20} 个失败频道见 job 日志`)
+  }
   if (verdict.absent.length) lines.push(`- 上游 404（按 \`absent\` 记录，保留旧数据）：${verdict.absent.map((row) => `\`${row.id}\``).join('、')}`)
   if (verdict.empty.length) lines.push(`- 0 条频道：${verdict.empty.map((row) => `\`${row.id}\``).join('、')}`)
   lines.push('', '| 频道 | 状态 | 条数 |', '| --- | --- | --- |')
@@ -162,11 +177,13 @@ async function main () {
 
   console.log(`[monitor] scope=${args.scope} 频道 ${channels.length} 个，产物目录 ${dataDir}`)
   let result = runScrape({ channels, dataDir, timeoutMs: args.timeoutMs })
+  logChildStderr(result)
   // 网络抖动兜底：整体失败时等 30 秒重跑一次（只重试一次，避免把上游当靶子）
   if (result.exit !== 0) {
     console.log(`[monitor] 首轮失败（exit ${result.exit}），30 秒后重试一次`)
     await new Promise((resolve) => setTimeout(resolve, 30000))
     result = runScrape({ channels, dataDir, timeoutMs: args.timeoutMs })
+    logChildStderr(result)
   }
 
   const manifest = readManifest(dataDir)
