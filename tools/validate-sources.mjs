@@ -23,16 +23,17 @@ const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const cli = path.join(rootDir, 'src/cli.mjs')
 
 /** 解析参数 */
-function parseArgs (argv) {
-  const args = { scope: 'runtime', dataDir: '', json: false, timeoutMs: 30 * 60 * 1000 }
+export function parseArgs (argv) {
+  const args = { scope: 'runtime', dataDir: '', json: false, timeoutMs: 30 * 60 * 1000, skipSources: [] }
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i]
     if (arg === '--scope') args.scope = argv[++i]
+    else if (arg === '--skip-source') args.skipSources.push(argv[++i])
     else if (arg === '--data-dir') args.dataDir = argv[++i]
     else if (arg === '--json') args.json = true
     else if (arg === '--timeout-minutes') args.timeoutMs = Number(argv[++i]) * 60 * 1000
     else if (arg === '--help' || arg === '-h') {
-      console.log('用法：node tools/validate-sources.mjs [--scope runtime|all] [--data-dir <dir>] [--json] [--timeout-minutes N]')
+      console.log('用法：node tools/validate-sources.mjs [--scope runtime|all] [--skip-source <source>] [--data-dir <dir>] [--json] [--timeout-minutes N]')
       process.exit(0)
     }
   }
@@ -70,14 +71,17 @@ export function pickRuntimeChannels (channels, endgameIds) {
 /**
  * 按范围挑频道
  * runtime = 消费方运行期口径（与 Atlas 的 `runtimeChannelIds()` 一致）；all = 全部频道，跳过 TextMap
- * @param {{scope: string}} args
+ * @param {{ scope: string, skipSources?: string[] }} args
  * @returns {Promise<object[]>}
  */
-async function selectChannels ({ scope }) {
+export async function selectChannels ({ scope, skipSources = [] }) {
   const registry = await import(new URL('../src/sources/registry.mjs', import.meta.url).href)
   const { ALL_CHANNELS, ENDGAME_CHANNEL_IDS } = registry
-  if (scope === 'all') return ALL_CHANNELS.filter((channel) => channel.kind !== 'text')
-  return pickRuntimeChannels(ALL_CHANNELS, ENDGAME_CHANNEL_IDS)
+  const selected = scope === 'all'
+    ? ALL_CHANNELS.filter((channel) => channel.kind !== 'text')
+    : pickRuntimeChannels(ALL_CHANNELS, ENDGAME_CHANNEL_IDS)
+  const skip = new Set(skipSources)
+  return selected.filter((channel) => !skip.has(channel.source))
 }
 
 /** 跑一次 CLI 完整抓取 */
@@ -150,6 +154,7 @@ function renderMarkdown ({ scope, args, result, rows, verdict, dataDir }) {
     `- 数据目录：\`${dataDir}\``,
     `- 完整重抓（\`--mode full\`，不带详情与图片）`
   ]
+  if (args?.skipSources?.length) lines.push(`- 已跳过源：${args.skipSources.map((source) => `\`${source}\``).join('、')}`)
   if (verdict.broken.length) lines.push(`- 异常频道：${verdict.broken.map((row) => `\`${row.id}\`(${row.status})`).join('、')}`)
   const failures = verdict.broken.filter((row) => row.error)
   if (failures.length) {

@@ -4,7 +4,7 @@
 // 漏掉了三个前瞻源与两个口径辅助页——超前层源挂掉只能在周任务发现。本套件锁住构成。
 import { mod, checker } from './_helper.mjs'
 
-const { pickRuntimeChannels, CONSUMER_SKIP_IDS, CONSUMER_PREVIEW_IDS, CONSUMER_UTILITY_IDS } =
+const { pickRuntimeChannels, CONSUMER_SKIP_IDS, CONSUMER_PREVIEW_IDS, CONSUMER_UTILITY_IDS, parseArgs, selectChannels } =
   await import(mod('tools/validate-sources.mjs'))
 
 const { check, finish } = checker()
@@ -47,6 +47,18 @@ console.log('\n=== ③ 真实频道表 ===')
   check('前瞻源与口径辅助页都在范围内', [...CONSUMER_PREVIEW_IDS, ...CONSUMER_UTILITY_IDS].every((id) => picked.includes(id)))
   const nanoka = registry.ALL_CHANNELS.filter((channel) => channel.source === 'nanoka')
   check('nanoka 只少了停抓的两页', picked.filter((id) => id.startsWith('nanoka:')).length === nanoka.length - 2)
+}
+
+console.log('\n=== ④ --skip-source ===')
+{
+  const registry = await import(mod('src/sources/registry.mjs'))
+  const args = parseArgs(['--scope', 'all', '--skip-source', 'gachabase', '--skip-source', 'lunaris'])
+  check('--skip-source 可重复', args.skipSources.join(',') === 'gachabase,lunaris', args.skipSources.join(','))
+  const all = await selectChannels({ scope: 'all' })
+  const skipped = await selectChannels({ scope: 'all', skipSources: ['gachabase'] })
+  const gachabase = registry.ALL_CHANNELS.filter((channel) => channel.source === 'gachabase' && channel.kind !== 'text')
+  check('不传 --skip-source 时 all 仍含 GachaBase', all.some((channel) => channel.source === 'gachabase'))
+  check('--skip-source 按源剔除频道', skipped.length === all.length - gachabase.length && !skipped.some((channel) => channel.source === 'gachabase'))
 }
 
 finish()

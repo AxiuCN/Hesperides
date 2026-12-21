@@ -25,8 +25,9 @@ jobs:
         with:
           node-version: '24'
 
+      # GitHub-hosted runner 请求 *.gachabase.net 全部返回 HTTP 403，CI 不纳入 GachaBase（本地 --scope all 仍覆盖）
       - name: 完整重抓并汇总条数
-        run: node tools/validate-sources.mjs --scope all
+        run: node tools/validate-sources.mjs --scope all --skip-source gachabase
 
       - name: 失败时建/更新 issue
         if: failure()
