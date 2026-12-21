@@ -33,8 +33,9 @@ jobs:
         # 本仓库零第三方依赖，只用到 node 与 bash/gh，镜像轮换（如 24.04 → 26.04）不影响。
         # Node：22 / 24 / 26 是闸门（22 维护期、24 维护期=当前生产、26 Active LTS）；
         # 20 已于 2026-04-30 EOL，只做兼容性观测（experimental → 红了不阻断）。
-        # Windows / macOS 各一条（Node 24）：Bot 跑在 Windows，路径分隔符与大小写不敏感类问题
-        # 只有那边能暴露；macOS 顺带覆盖 macmini 部署场景。
+        # Windows 一条（Node 24）：Bot 跑在 Windows，路径分隔符与大小写不敏感类问题只有那边能暴露。
+        # macOS 已移出必跑矩阵：macos-latest 多次 15 分钟等不到 runner 被取消（runner_id=0、无步骤），
+        # 不是测试慢；要覆盖时单独手动跑。
         include:
           - os: ubuntu-latest
             node: '22'
@@ -46,8 +47,6 @@ jobs:
             node: '20'
             experimental: true
           - os: windows-latest
-            node: '24'
-          - os: macos-latest
             node: '24'
     # 仅 experimental 的条目允许失败
     continue-on-error: ${{ matrix.experimental == true }}
