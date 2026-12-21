@@ -51,7 +51,10 @@ await run('拒绝资源名、跨游戏、外站、静态导航、音频和无效
   }), [])
   for (const name of ['nanoka', 'alioth', 'lunaris', 'gensri']) {
     const urls = buildImageCandidates('gi', name, 'character', 'UI_AvatarIcon_Ayaka', 1, 'icon')
-    assert.ok(urls.length && urls.every(url => !url.includes('gachabase.net')))
+    assert.ok(urls.length && urls.every(url => {
+      const hostname = new URL(url).hostname
+      return hostname !== 'gachabase.net' && !hostname.endsWith('.gachabase.net')
+    }))
   }
 })
 
